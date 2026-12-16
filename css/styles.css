@@ -16,7 +16,14 @@
   button, input, select { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--needle); outline-offset: 2px; }
 
-  .app { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); height: 100vh; height: 100dvh; }
+  .app { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); height: 100vh; height: 100dvh; position: relative; }
+  /* Toda España: tecla flotante sobre el mapa (en móvil, abajo a la derecha de la pantalla) */
+  .flotante {
+    position: absolute; left: 14px; bottom: 16px; z-index: 1001; cursor: pointer;
+    border: 1.5px solid var(--ink); border-radius: 6px; padding: 11px 16px; background: var(--ink); color: var(--key);
+    font: 700 14px var(--display); box-shadow: 0 3px 0 var(--rule);
+  }
+  .flotante:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--rule); }
   #map { height: 100%; background: #DCE3E6; }
   .side { overflow-y: auto; background: var(--panel); border-left: 2px solid var(--ink); }
 
@@ -86,6 +93,8 @@
   .st { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 12px; align-items: baseline; padding: 9px 0; border-top: 1px dashed var(--rule); cursor: pointer; }
   .st:hover .nm, .st.on .nm { color: var(--needle); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .st .nm { font: 600 17px var(--body); }
+  /* Cercanas a la ubicación buscada: marcadas con la aguja */
+  .st.cerca { background: var(--key); border-left: 3px solid var(--needle); padding-left: 10px; padding-right: 8px; }
   .familia { border-top: 1px dashed var(--rule); }
   .familia > .st:first-child { border-top: 0; }
   .st.sub { border-top: 0; margin: 0 0 6px 4px; padding: 6px 0 6px 14px; border-left: 2px solid var(--rule); }
@@ -100,6 +109,9 @@
   .st .fq small { font: 600 12px var(--body); color: var(--ink-2); margin-left: 3px; }
   .towns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--ink-2); }
   .towns b { font: 400 13px var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+  /* Dentro de cada emisora: la frecuencia que se recibe en la ubicación buscada */
+  .towns .aqui { color: var(--ink); font-weight: 600; }
+  .towns .aqui b { color: var(--needle); }
   .towns b small, .st .fq small { font: 600 12px var(--body); color: var(--ink-2); margin-left: 1px; }
   .mun { columns: 2; column-gap: 20px; font-size: 14px; margin: 6px 0 0; padding: 0; list-style: none; }
   .mun li { break-inside: avoid; display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px dotted var(--rule); }
@@ -117,7 +129,6 @@
   .prov-tip { font: 400 12px var(--display); background: var(--ink); color: var(--key); border: 0; border-radius: 4px; box-shadow: none; padding: 3px 7px; }
   .prov-tip::before { display: none; }
 
-  .tomap { display: none; }
 
   @media (max-width: 860px) {
     body { font-size: 15px; }
@@ -128,7 +139,7 @@
       padding: 10px 12px; gap: 8px; border-bottom: 2px solid var(--ink);
     }
     #map { order: 1; height: 46vh; height: 46svh; }
-    .view { order: 2; padding: 16px 14px 90px; background: var(--panel); }
+    .view { order: 2; padding: 16px 14px 90px; background: var(--panel); min-height: calc(100vh - var(--ctrl-h, 180px)); min-height: calc(100lvh - var(--ctrl-h, 180px)); }   /* si la lista encoge, la página no salta */
     .search input { font-size: 16px; min-height: 44px; }
     .btn { min-height: 44px; padding: 0 12px; }
     .loc-txt { display: none; }
@@ -143,12 +154,6 @@
     .mun { columns: 1; }
     .mun li { padding: 8px 0; }
     .munbox summary { padding: 12px 0; }
-    .tomap {
-      display: block; position: fixed; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 1001;
-      border: 1.5px solid var(--ink); border-radius: 6px; padding: 11px 18px; background: var(--ink); color: var(--key);
-      font: 700 13px var(--display); box-shadow: 0 3px 0 var(--rule);
-      opacity: 0; pointer-events: none; transition: opacity .2s;
-    }
-    .tomap.show { opacity: 1; pointer-events: auto; }
+    .flotante { position: fixed; left: auto; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); }
     .leaflet-control-layers-toggle { width: 40px !important; height: 40px !important; }
   }

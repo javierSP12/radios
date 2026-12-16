@@ -137,11 +137,16 @@
   const medirDial = () => { W = Math.round(Math.max(300, Math.min(640, $("view").clientWidth - (innerWidth <= 860 ? 28 : 44) - 20))); X1 = W - 16; };
   const xf = f => X0 + (f - FMIN) / (FMAX - FMIN) * (X1 - X0);
 
+  // Ancho real del texto de una etiqueta del dial (misma fuente que .dial .lab)
+  const lienzo = document.createElement("canvas").getContext("2d");
+  const anchoEtiqueta = t => { lienzo.font = '600 12px "IBM Plex Sans", system-ui, sans-serif'; return lienzo.measureText(t).width; };
+
   function dialSVG(marcas) {
     // marcas: [{f, label, color, key, small}]
     medirDial();
     const filas = W < 420 ? 6 : 5, rowH = 15, top = 6, base = top + filas * rowH + 12, H = base + 26;
-    const ocup = Array(filas).fill(-1e9);
+    const ocup = Array.from({ length: filas }, () => []);   // tramos [desde, hasta] ocupados en cada fila
+    const libre = (fila, a, b) => ocup[fila].every(([p, q]) => b < p || a > q);
     marcas.sort((a, b) => a.f - b.f);
     let lab = "", lin = "";
     for (const m of marcas) {
@@ -150,12 +155,17 @@
         lin += `<line class="mk" data-k="${m.key}" x1="${x}" x2="${x}" y1="${base - (m.small ? 8 : 14)}" y2="${base}" stroke="${m.color}" stroke-width="${m.small ? 1.5 : 3}" stroke-opacity="${m.small ? 1 : 0.7}"><title>${esc(m.label)} ${fmt(m.f)}</title></line>`;
         continue;
       }
-      const w = m.label.length * 6.6 + 6;
-      let fila = ocup.findIndex(end => x - 2 > end);
+      const w = anchoEtiqueta(m.label) + 6;
+      const fin = x + w > W - 4;                       // cerca del borde: el texto va a la izquierda de la marca
+      const a = fin ? x - w : x - 2, b = fin ? x + 2 : x + w;
+      // la fila debe estar libre para el texto, y la línea que baja no puede cruzar textos de filas inferiores
+      let fila = -1;
+      for (let r = 0; r < filas && fila < 0; r++)
+        if (libre(r, a, b) && ocup.slice(r + 1).every((_, k) => libre(r + 1 + k, x - 1, x + 1))) fila = r;
       if (fila >= 0) {
-        ocup[fila] = x + w;
+        ocup[fila].push([a, b]);
+        for (let k = fila + 1; k < filas; k++) ocup[k].push([x - 1, x + 1]);
         const y = top + fila * rowH + 10;
-        const fin = x + w > W - 4;
         lab += `<text class="lab" data-k="${m.key}" x="${fin ? x - 3 : x + 3}" y="${y}"${fin ? ' text-anchor="end"' : ""}>${esc(m.label)}</text>`;
         lin += `<line x1="${x}" x2="${x}" y1="${y - 9}" y2="${base}" stroke="${m.color}" stroke-opacity=".45" stroke-width="1"/>`;
       }
@@ -183,8 +193,8 @@
 
   // ---------- Panel ----------
   const MATRIZ = { "ser-mas": "cadena-ser", "cope-mas": "cope" };
-  function filaHTML(c, cuerpo, fq, key, e) {
-    return `<div class="st${MATRIZ[c.id] ? " sub" : ""}" data-k="${key}" data-f="${fq}" tabindex="0">
+  function filaHTML(c, cuerpo, fq, key, e, extra = "") {
+    return `<div class="st${MATRIZ[c.id] ? " sub" : ""}${extra}" data-k="${key}" data-f="${fq}" tabindex="0">
       <span class="nm">${esc(c.nombre)}</span>${cuerpo}${pctTxt(e)}</div>`;
   }
 
@@ -220,22 +230,27 @@
   function vistaPunto(lat, lon, etiqueta, pid) {
     const cs = cadenasVisibles(), marcas = [], grupos = { generalista: [], musical: [], otros: [] };
     for (const c of cs) {
-      let m = null;
+      let m = null;   // emisora más próxima de la cadena a menos de ALCANCE_KM
       for (const e of c.emisores) { const d = km(lat, lon, e.la, e.lo); if (d <= ALCANCE_KM && (!m || d < m.d)) m = { e, d }; }
-      if (!m) continue;
-      m.e.f.forEach((f, i) => marcas.push({ f, label: CORTO[c.id] || c.nombre, color: TIPO_COLOR[c.tipo], key: c.id, nolabel: i > 0 }));
-      const cuerpo = `<span class="fq">${fmtE(m.e)}${m.e.f.length ? "<small>FM</small>" : ""}</span>
-        <span class="where">Emisora de ${esc(m.e.l)}, a ${Math.round(m.d)} km</span>`;
+      const otras = pid ? c.emisores.filter(e => e.p === pid && (!m || e !== m.e)).sort((a, b) => a.l.localeCompare(b.l, "es")) : [];
+      if (!m && !otras.length) continue;
+      const label = CORTO[c.id] || c.nombre, color = TIPO_COLOR[c.tipo];
+      if (m) m.e.f.forEach((f, i) => marcas.push({ f, label, color, key: c.id, nolabel: i > 0 }));
+      otras.forEach(e => e.f.forEach(f => marcas.push({ f, label, color, key: c.id, small: true })));
+      const aqui = m ? `<span class="aqui">${esc(m.e.l)} <b>${fmtE(m.e)}</b> a ${Math.round(m.d)} km</span>` : "";
+      const towns = aqui + otras.map(e => `<span>${esc(e.l)} <b>${fmtE(e)}</b></span>`).join("");
+      const fo = otras.find(e => e.f.length);
+      const f0 = m && m.e.f.length ? m.e.f[0] : fo ? fo.f[0] : "";
       const ev = egm(c, pid);
-      grupos[c.tipo].push({ c, egm: ev, html: filaHTML(c, cuerpo, m.e.f.length ? m.e.f[0] : "", c.id, ev) });
+      grupos[c.tipo].push({ c, egm: ev, cerca: !!m, html: filaHTML(c, `<div class="towns">${towns}</div>`, f0, c.id, ev, m ? " cerca" : "") });
     }
     const prov = provincias.find(p => p.id === pid);
-    let html = `<h2>${esc(etiqueta)}</h2><p class="sub">Lo que se recibe a menos de ${ALCANCE_KM} km${prov ? `, en ${esc(prov.nombre)}` : ""}.</p>`;
-    if (!marcas.length) html += `<p class="empty">No tengo emisoras registradas cerca de este punto con el filtro actual.</p>`;
+    let html = `<h2>${esc(etiqueta)}</h2><p class="sub">Resaltadas, las que se reciben a menos de ${ALCANCE_KM} km${prov ? `. En cada una, también sus otras frecuencias en ${esc(prov.nombre)}` : ""}.</p>`;
+    if (!marcas.length) html += `<p class="empty">No hay emisoras registradas cerca de este punto con el filtro actual. Prueba con otro filtro.</p>`;
     else html += dialSVG(marcas);
     for (const t of ["generalista", "musical", "otros"]) {
       if (!grupos[t].length) continue;
-      grupos[t].sort(porEGM);
+      grupos[t].sort((a, b) => (b.cerca - a.cerca) || porEGM(a, b));   // primero las que se reciben
       html += `<section class="group"><h3>${TIPO_NOMBRE[t]}</h3>${componer(grupos[t])}</section>`;
     }
     return html;
@@ -271,37 +286,15 @@
     const k = el.dataset.k;
     $("view").querySelectorAll(".st.on").forEach(x => x.classList.remove("on"));
     const fila = $("view").querySelector(`.st[data-k="${k}"]`);
-    if (fila) { fila.classList.add("on"); if (fila.dataset.f) moverAguja(+fila.dataset.f, (fila.querySelector(".nm") || fila.querySelector("span")).textContent);
-      if (el.closest("svg")) alFila(fila); }
+    if (fila) { fila.classList.add("on"); if (fila.dataset.f) moverAguja(+fila.dataset.f, (fila.querySelector(".nm") || fila.querySelector("span")).textContent); }
   });
   $("view").addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches(".st")) ev.target.click(); });
 
   function actualizar() { refrescarMapa(); pintarPanel(); }
   const esMovil = () => matchMedia("(max-width: 860px)").matches;
-  // Lleva una fila a la vista sin esconder los controles: si ya se ve no se mueve; si no, va justo debajo del mezclador
-  function alFila(fila) {
-    const cb = document.querySelector(".controls").getBoundingClientRect();
-    const r = fila.getBoundingClientRect();
-    const fondo = esMovil() ? innerHeight : document.querySelector(".side").getBoundingClientRect().bottom;
-    const margen = 12;
-    if (r.top >= cb.bottom + margen && r.bottom <= fondo - margen) return;
-    const opts = { top: r.top - cb.bottom - margen, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" };
-    if (esMovil()) scrollBy(opts);
-    else document.querySelector(".side").scrollBy(opts);
-  }
   // En móvil el mezclador es fijo: reservamos su altura en la página
   const mezclador = document.querySelector(".controls");
   new ResizeObserver(() => document.documentElement.style.setProperty("--ctrl-h", mezclador.offsetHeight + "px")).observe(mezclador);
-  // Desplaza el panel para que los detalles empiecen justo debajo de los controles (siempre visibles)
-  function bajarAlPanel() {
-    const controles = document.querySelector(".controls");
-    const delta = $("view").getBoundingClientRect().top - controles.getBoundingClientRect().bottom;
-    const opts = { top: delta, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" };
-    if (esMovil()) scrollBy(opts);
-    else document.querySelector(".side").scrollBy(opts);
-  }
-  $("toMap").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
-  addEventListener("scroll", () => $("toMap").classList.toggle("show", esMovil() && scrollY > $("map").offsetHeight * 0.8), { passive: true });
   let anchoPrev = innerWidth;
   addEventListener("resize", () => { if (Math.abs(innerWidth - anchoPrev) > 40) { anchoPrev = innerWidth; pintarPanel(); map.invalidateSize(); if (!state.prov && !state.punto) map.fitBounds(ESPANA, { padding: [8, 8] }); } });
 
@@ -312,10 +305,22 @@
     $("tipoSeg").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
     llenarSelect(); actualizar();
   });
-  $("emisoraSel").addEventListener("change", ev => {
-    state.emisora = ev.target.value; actualizar();
-    if (state.emisora) bajarAlPanel();
+  $("emisoraSel").addEventListener("change", ev => { state.emisora = ev.target.value; actualizar(); });
+  $("espanaBtn").addEventListener("click", () => {
+    state.prov = null; state.punto = null; state.etiqueta = null;
+    map.fitBounds(ESPANA, { padding: [8, 8] });
+    actualizar();
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    (esMovil() ? document.scrollingElement : document.querySelector(".side")).scrollTo({ top: 0, behavior });
   });
+
+  // Tras elegir ubicación: lleva los detalles justo debajo del mezclador
+  function bajarAlPanel() {
+    const delta = $("view").getBoundingClientRect().top - document.querySelector(".controls").getBoundingClientRect().bottom;
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const panel = esMovil() ? document.scrollingElement : document.querySelector(".side");
+    panel.scrollTo({ top: Math.max(0, panel.scrollTop + delta), behavior });
+  }
 
   function irA(lat, lon, etiqueta) {
     const p = provinciaDe(lat, lon);
@@ -324,7 +329,8 @@
     $("status").textContent = "";
     $("q").blur();
     actualizar();
-    bajarAlPanel();
+    // espera a que se cierre el teclado (iOS) y a que el mezclador recoloque su altura
+    setTimeout(bajarAlPanel, 400);
   }
 
   $("searchForm").addEventListener("submit", async ev => {
@@ -375,7 +381,7 @@
         style: estiloProv,
         onEachFeature: (f, layer) => {
           layer.bindTooltip(f.properties.name, { className: "prov-tip", sticky: true, direction: "top" });
-          layer.on("click", () => { state.prov = f.id; state.punto = null; state.etiqueta = null; actualizar(); bajarAlPanel(); });
+          layer.on("click", () => { state.prov = f.id; state.punto = null; state.etiqueta = null; actualizar(); requestAnimationFrame(bajarAlPanel); });
         }
       }).addTo(map);
       $("status").textContent = "";
