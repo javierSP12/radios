@@ -121,10 +121,10 @@
 
   @media (max-width: 860px) {
     body { font-size: 15px; }
-    .app { display: flex; flex-direction: column; height: auto; }
+    .app { display: flex; flex-direction: column; height: auto; padding-top: var(--ctrl-h, 180px); }
     .side { display: contents; }
     .controls {
-      order: 0; position: sticky; top: 0; z-index: 1000; background-color: var(--panel);
+      order: 0; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; background-color: var(--panel);
       padding: 10px 12px; gap: 8px; border-bottom: 2px solid var(--ink);
     }
     #map { order: 1; height: 46vh; height: 46svh; }

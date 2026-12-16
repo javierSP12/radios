@@ -58,7 +58,9 @@
   // Mapa base del Instituto Geográfico Nacional (WMTS público, sin clave). Licencia CC BY 4.0: el crédito va en el pie del panel.
   // Encuadre inicial: península y Baleares completas, se ajusta al ancho de la pantalla (móvil incluido)
   const ESPANA = L.latLngBounds([35.9, -9.5], [43.9, 4.4]);
-  const map = L.map("map", { zoomSnap: 0.25, minZoom: 3, maxZoom: 17, attributionControl: false });
+  // Mapa fijo: sin arrastrar, sin zoom por gestos ni botones. Sí se puede tocar provincias, marcas y cambiar la capa base.
+  const map = L.map("map", { zoomSnap: 0.25, minZoom: 3, maxZoom: 17, attributionControl: false,
+    dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, boxZoom: false, keyboard: false, zoomControl: false });
   map.fitBounds(ESPANA, { padding: [8, 8] });
   const ign = (servicio, capa) => `https://www.ign.es/wmts/${servicio}?service=WMTS&request=GetTile&version=1.0.0&Format=image/jpeg` +
     `&layer=${capa}&style=default&tilematrixset=GoogleMapsCompatible&TileMatrix={z}&TileRow={y}&TileCol={x}`;
@@ -207,7 +209,6 @@
       <p class="sub">${nf} ${nf === 1 ? "frecuencia" : "frecuencias"} de cadenas.</p>`;
     if (!marcas.length) html += `<p class="empty">No hay emisoras de este tipo registradas en esta provincia. Prueba con otro filtro.</p>`;
     else html += dialSVG(marcas);
-    html += `<p class="rank-note">Ordenadas por audiencia del EGM: porcentaje de la población que la escucha cada día${pid && CAT_PROV.has(pid) ? " en Cataluña" : ""}.</p>`;
     for (const t of ["generalista", "musical", "otros"]) {
       if (!grupos[t].length) continue;
       grupos[t].sort(porEGM);
@@ -232,7 +233,6 @@
     let html = `<h2>${esc(etiqueta)}</h2><p class="sub">Lo que se recibe a menos de ${ALCANCE_KM} km${prov ? `, en ${esc(prov.nombre)}` : ""}.</p>`;
     if (!marcas.length) html += `<p class="empty">No tengo emisoras registradas cerca de este punto con el filtro actual.</p>`;
     else html += dialSVG(marcas);
-    html += `<p class="rank-note">Ordenadas por audiencia del EGM: porcentaje de la población que la escucha cada día${pid && CAT_PROV.has(pid) ? " en Cataluña" : ""}.</p>`;
     for (const t of ["generalista", "musical", "otros"]) {
       if (!grupos[t].length) continue;
       grupos[t].sort(porEGM);
@@ -289,6 +289,9 @@
     if (esMovil()) scrollBy(opts);
     else document.querySelector(".side").scrollBy(opts);
   }
+  // En móvil el mezclador es fijo: reservamos su altura en la página
+  const mezclador = document.querySelector(".controls");
+  new ResizeObserver(() => document.documentElement.style.setProperty("--ctrl-h", mezclador.offsetHeight + "px")).observe(mezclador);
   // Desplaza el panel para que los detalles empiecen justo debajo de los controles (siempre visibles)
   function bajarAlPanel() {
     const controles = document.querySelector(".controls");
