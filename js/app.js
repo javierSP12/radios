@@ -272,12 +272,23 @@
     $("view").querySelectorAll(".st.on").forEach(x => x.classList.remove("on"));
     const fila = $("view").querySelector(`.st[data-k="${k}"]`);
     if (fila) { fila.classList.add("on"); if (fila.dataset.f) moverAguja(+fila.dataset.f, (fila.querySelector(".nm") || fila.querySelector("span")).textContent);
-      if (el.closest("svg")) fila.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+      if (el.closest("svg")) alFila(fila); }
   });
   $("view").addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches(".st")) ev.target.click(); });
 
   function actualizar() { refrescarMapa(); pintarPanel(); }
   const esMovil = () => matchMedia("(max-width: 860px)").matches;
+  // Lleva una fila a la vista sin esconder los controles: si ya se ve no se mueve; si no, va justo debajo del mezclador
+  function alFila(fila) {
+    const cb = document.querySelector(".controls").getBoundingClientRect();
+    const r = fila.getBoundingClientRect();
+    const fondo = esMovil() ? innerHeight : document.querySelector(".side").getBoundingClientRect().bottom;
+    const margen = 12;
+    if (r.top >= cb.bottom + margen && r.bottom <= fondo - margen) return;
+    const opts = { top: r.top - cb.bottom - margen, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" };
+    if (esMovil()) scrollBy(opts);
+    else document.querySelector(".side").scrollBy(opts);
+  }
   // Desplaza el panel para que los detalles empiecen justo debajo de los controles (siempre visibles)
   function bajarAlPanel() {
     const controles = document.querySelector(".controls");
