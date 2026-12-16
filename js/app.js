@@ -279,25 +279,29 @@
   function actualizar() { refrescarMapa(); pintarPanel(); }
   const esMovil = () => matchMedia("(max-width: 860px)").matches;
   // Lleva una fila a la vista sin esconder los controles: si ya se ve no se mueve; si no, va justo debajo del mezclador
-  // En móvil se desplaza #view; en escritorio, el panel lateral entero (el mezclador está fijo arriba)
-  const desplazable = () => esMovil() ? $("view") : document.querySelector(".side");
   function alFila(fila) {
     const cb = document.querySelector(".controls").getBoundingClientRect();
     const r = fila.getBoundingClientRect();
-    const panel = desplazable();
-    const fondo = panel.getBoundingClientRect().bottom;
+    const fondo = esMovil() ? innerHeight : document.querySelector(".side").getBoundingClientRect().bottom;
     const margen = 12;
     if (r.top >= cb.bottom + margen && r.bottom <= fondo - margen) return;
     const opts = { top: r.top - cb.bottom - margen, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" };
-    panel.scrollBy(opts);
+    if (esMovil()) scrollBy(opts);
+    else document.querySelector(".side").scrollBy(opts);
   }
+  // En móvil el mezclador es fijo: reservamos su altura en la página
+  const mezclador = document.querySelector(".controls");
+  new ResizeObserver(() => document.documentElement.style.setProperty("--ctrl-h", mezclador.offsetHeight + "px")).observe(mezclador);
   // Desplaza el panel para que los detalles empiecen justo debajo de los controles (siempre visibles)
   function bajarAlPanel() {
-    const opts = { behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" };
-    if (esMovil()) { $("view").scrollTo({ top: 0, ...opts }); return; }   // detalles arriba, justo bajo el mezclador
-    const delta = $("view").getBoundingClientRect().top - document.querySelector(".controls").getBoundingClientRect().bottom;
-    document.querySelector(".side").scrollBy({ top: delta, ...opts });
+    const controles = document.querySelector(".controls");
+    const delta = $("view").getBoundingClientRect().top - controles.getBoundingClientRect().bottom;
+    const opts = { top: delta, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" };
+    if (esMovil()) scrollBy(opts);
+    else document.querySelector(".side").scrollBy(opts);
   }
+  $("toMap").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
+  addEventListener("scroll", () => $("toMap").classList.toggle("show", esMovil() && scrollY > $("map").offsetHeight * 0.8), { passive: true });
   let anchoPrev = innerWidth;
   addEventListener("resize", () => { if (Math.abs(innerWidth - anchoPrev) > 40) { anchoPrev = innerWidth; pintarPanel(); map.invalidateSize(); if (!state.prov && !state.punto) map.fitBounds(ESPANA, { padding: [8, 8] }); } });
 

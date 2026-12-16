@@ -117,15 +117,18 @@
   .prov-tip { font: 400 12px var(--display); background: var(--ink); color: var(--key); border: 0; border-radius: 4px; box-shadow: none; padding: 3px 7px; }
   .prov-tip::before { display: none; }
 
+  .tomap { display: none; }
+
   @media (max-width: 860px) {
     body { font-size: 15px; }
-    /* App de altura fija: solo se desplaza el panel de detalles (iOS Safari no fija bien la página entera) */
-    /* Arriba el mezclador, en medio los detalles (único lugar que se desplaza), abajo el mapa fijo */
-    .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
-    .side { order: 0; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-left: 0; }
-    .controls { position: static; flex: none; padding: 10px 12px; gap: 8px; border-bottom: 2px solid var(--ink); }
-    .view { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 14px 40px; }
-    #map { order: 1; flex: none; height: 30vh; height: 30dvh; }
+    .app { display: flex; flex-direction: column; height: auto; padding-top: var(--ctrl-h, 180px); }
+    .side { display: contents; }
+    .controls {
+      order: 0; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; background-color: var(--panel);
+      padding: 10px 12px; gap: 8px; border-bottom: 2px solid var(--ink);
+    }
+    #map { order: 1; height: 46vh; height: 46svh; }
+    .view { order: 2; padding: 16px 14px 90px; background: var(--panel); }
     .search input { font-size: 16px; min-height: 44px; }
     .btn { min-height: 44px; padding: 0 12px; }
     .loc-txt { display: none; }
@@ -140,5 +143,12 @@
     .mun { columns: 1; }
     .mun li { padding: 8px 0; }
     .munbox summary { padding: 12px 0; }
+    .tomap {
+      display: block; position: fixed; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 1001;
+      border: 1.5px solid var(--ink); border-radius: 6px; padding: 11px 18px; background: var(--ink); color: var(--key);
+      font: 700 13px var(--display); box-shadow: 0 3px 0 var(--rule);
+      opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .tomap.show { opacity: 1; pointer-events: auto; }
     .leaflet-control-layers-toggle { width: 40px !important; height: 40px !important; }
   }
