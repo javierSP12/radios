@@ -233,7 +233,10 @@
 
   // ---------- Mapa ----------
   // Mapa base del Instituto Geográfico Nacional (WMTS público, sin clave). Licencia CC BY 4.0: el crédito va en el pie del panel.
-  const map = L.map("map", { zoomSnap: 0.25, minZoom: 4, maxZoom: 17, attributionControl: false }).setView([39.6, -3.7], 5.75);
+  // Encuadre inicial: península y Baleares completas, se ajusta al ancho de la pantalla (móvil incluido)
+  const ESPANA = L.latLngBounds([35.9, -9.5], [43.9, 4.4]);
+  const map = L.map("map", { zoomSnap: 0.25, minZoom: 3, maxZoom: 17, attributionControl: false });
+  map.fitBounds(ESPANA, { padding: [8, 8] });
   const ign = (servicio, capa) => `https://www.ign.es/wmts/${servicio}?service=WMTS&request=GetTile&version=1.0.0&Format=image/jpeg` +
     `&layer=${capa}&style=default&tilematrixset=GoogleMapsCompatible&TileMatrix={z}&TileRow={y}&TileCol={x}`;
   const bases = {
@@ -447,8 +450,6 @@
     if (state.punto && state.etiqueta) html = vistaPunto(state.punto[0], state.punto[1], state.etiqueta, state.prov);
     else if (state.prov) html = vistaProvincia(state.prov);
     else html = vistaInicio();
-    html += `<p class="foot">Frecuencias orientativas recopiladas en diciembre de 2026. La recepción real depende del relieve y de la potencia de cada emisor. El dial muestra solo la FM; la onda media (AM) aparece en la lista, en kHz.
-      Municipales: registro del Ministerio para la Transformación Digital. Audiencias: EGM (AIMC), 2ª y 3ª ola de 2026; el EGM no publica datos por provincia, así que se usa el dato de España, el de Cataluña en sus cuatro provincias y el de cada comunidad para las autonómicas. Búsqueda de lugares con <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">Nominatim</a> (&copy; colaboradores de OpenStreetMap). Mapa base y contornos de provincias: CC BY 4.0 <a href="https://www.scne.es" target="_blank" rel="noopener">scne.es</a>, Sistema Geográfico Nacional – <a href="https://www.ign.es" target="_blank" rel="noopener">IGN</a> (contornos vía <a href="https://github.com/martgnz/es-atlas" target="_blank" rel="noopener">es-atlas</a>). Mapa hecho con <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>.</p>`;
     $("view").innerHTML = html;
     const filas = [...$("view").querySelectorAll(".st")].filter(el => el.dataset.f);
     if (filas.length) { const f0 = filas.reduce((a, b) => +b.dataset.f < +a.dataset.f ? b : a);
@@ -476,7 +477,7 @@
   $("toMap").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
   addEventListener("scroll", () => $("toMap").classList.toggle("show", esMovil() && scrollY > $("map").offsetHeight * 0.8), { passive: true });
   let anchoPrev = innerWidth;
-  addEventListener("resize", () => { if (Math.abs(innerWidth - anchoPrev) > 40) { anchoPrev = innerWidth; pintarPanel(); map.invalidateSize(); } });
+  addEventListener("resize", () => { if (Math.abs(innerWidth - anchoPrev) > 40) { anchoPrev = innerWidth; pintarPanel(); map.invalidateSize(); if (!state.prov && !state.punto) map.fitBounds(ESPANA, { padding: [8, 8] }); } });
 
   // ---------- Controles ----------
   $("tipoSeg").addEventListener("click", ev => {
