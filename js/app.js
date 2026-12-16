@@ -278,10 +278,13 @@
 
   function actualizar() { refrescarMapa(); pintarPanel(); }
   const esMovil = () => matchMedia("(max-width: 860px)").matches;
+  // Desplaza el panel para que los detalles empiecen justo debajo de los controles (siempre visibles)
   function bajarAlPanel() {
-    if (!esMovil()) return;
-    const y = $("view").getBoundingClientRect().top + scrollY - document.querySelector(".controls").offsetHeight;
-    scrollTo({ top: y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const controles = document.querySelector(".controls");
+    const delta = $("view").getBoundingClientRect().top - controles.getBoundingClientRect().bottom;
+    const opts = { top: delta, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" };
+    if (esMovil()) scrollBy(opts);
+    else document.querySelector(".side").scrollBy(opts);
   }
   $("toMap").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
   addEventListener("scroll", () => $("toMap").classList.toggle("show", esMovil() && scrollY > $("map").offsetHeight * 0.8), { passive: true });
@@ -295,7 +298,10 @@
     $("tipoSeg").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
     llenarSelect(); actualizar();
   });
-  $("emisoraSel").addEventListener("change", ev => { state.emisora = ev.target.value; actualizar(); });
+  $("emisoraSel").addEventListener("change", ev => {
+    state.emisora = ev.target.value; actualizar();
+    if (state.emisora) bajarAlPanel();
+  });
 
   function irA(lat, lon, etiqueta) {
     const p = provinciaDe(lat, lon);
