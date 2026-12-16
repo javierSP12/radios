@@ -29,6 +29,7 @@
     background-size: 9px 9px;
   }
   .controls > * { min-width: 0; }
+  #mapaBtn { display: none; }
   .search { display: flex; gap: 8px; }
   .search input {
     flex: 1; min-width: 0; padding: 9px 12px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--key);
@@ -122,15 +123,21 @@
     /* La página entera queda fija: en iOS el rebote elástico movería también el mezclador */
     html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
     /* Arriba el mezclador, en medio los detalles (único lugar que se desplaza), abajo el mapa fijo */
-    .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+    .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; position: relative; }
     .side { order: 0; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-left: 0; }
     .controls { position: static; flex: none; padding: 10px 12px; gap: 8px; border-bottom: 2px solid var(--ink); }
     .view { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 14px 40px; }
-    #map { order: 1; flex: none; height: 30vh; height: 30dvh; }
+    /* Mapa oculto por defecto; se abre desde el botón Mapa y tapa el panel de detalles */
+    #map { display: none; position: absolute; top: var(--ctrl-h, 200px); left: 0; right: 0; height: 60vh; height: 60dvh; z-index: 900; }
+    #map.abierto { display: block; }
+    #mapaBtn { display: inline-flex; }
     .search input { font-size: 16px; min-height: 44px; }
     .btn { min-height: 44px; padding: 0 12px; }
     .loc-txt { display: none; }
-    .row2 { flex-direction: column; align-items: stretch; gap: 8px; }
+    .row2 { flex-wrap: wrap; align-items: stretch; gap: 8px; }
+    .row2 .seg { flex: 1 1 100%; }
+    .row2 select { flex: 1 1 auto; min-width: 0; }
+    #mapaBtn { flex: none; }
     .seg { display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 3px 3px 0 0; }
     .seg::-webkit-scrollbar { display: none; }
     .seg button { flex: 1 0 auto; padding: 10px 8px; font-size: 13px; white-space: nowrap; }

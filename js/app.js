@@ -313,8 +313,22 @@
     if (state.emisora) bajarAlPanel();
   });
 
+  // Móvil: el mapa es una capa que se abre con el botón Mapa y se cierra al elegir zona
+  function cerrarMapa() { $("map").classList.remove("abierto"); $("mapaBtn").setAttribute("aria-expanded", "false"); $("mapaBtn").textContent = "Mapa"; }
+  $("mapaBtn").addEventListener("click", () => {
+    const abre = !$("map").classList.contains("abierto");
+    $("map").classList.toggle("abierto", abre);
+    $("mapaBtn").setAttribute("aria-expanded", String(abre));
+    $("mapaBtn").textContent = abre ? "Cerrar mapa" : "Mapa";
+    if (abre) map.invalidateSize();
+  });
+  // El mezclador fijo mide lo que ocupa: la capa del mapa empieza justo debajo
+  const mezclador = document.querySelector(".controls");
+  new ResizeObserver(() => document.documentElement.style.setProperty("--ctrl-h", mezclador.offsetHeight + "px")).observe(mezclador);
+
   function irA(lat, lon, etiqueta) {
     const p = provinciaDe(lat, lon);
+    cerrarMapa();
     state.punto = [lat, lon]; state.etiqueta = etiqueta; state.prov = p ? p.id : null;
     map.flyTo([lat, lon], 8, { duration: 0.8 });
     $("status").textContent = "";
@@ -371,7 +385,7 @@
         style: estiloProv,
         onEachFeature: (f, layer) => {
           layer.bindTooltip(f.properties.name, { className: "prov-tip", sticky: true, direction: "top" });
-          layer.on("click", () => { state.prov = f.id; state.punto = null; state.etiqueta = null; actualizar(); bajarAlPanel(); });
+          layer.on("click", () => { state.prov = f.id; state.punto = null; state.etiqueta = null; cerrarMapa(); actualizar(); bajarAlPanel(); });
         }
       }).addTo(map);
       $("status").textContent = "";
