@@ -245,13 +245,13 @@
     const c = state.emisora && CADENAS.find(x => x.id === state.emisora);
     if (c) {
       const provs = new Set(c.emisores.map(e => e.p).filter(Boolean));
-      return `<h2>${esc(c.nombre)}</h2><p class="sub">Emite en ${provs.size} provincias. Las marcadas en azul tienen al menos una frecuencia; toca una para ver el dial.</p>`;
+      return `<h2>${esc(c.nombre)}</h2><p class="sub">Emite en ${provs.size} provincias. Las marcadas en el mapa tienen al menos una frecuencia; toca una para ver el dial.</p>`;
     }
     return `<div class="intro"><h2>Elige una zona</h2>
       <p class="sub">Hay ${CADENAS.length} cadenas.</p>
-      <ol><li>Toca una provincia en el mapa para ver todas sus frecuencias.</li>
+      <ul><li>Toca una provincia en el mapa para ver todas sus frecuencias.</li>
       <li>O escribe un pueblo en el buscador: verás lo que se recibe a su alrededor.</li>
-      <li>Filtra por tipo de radio o por una emisora concreta.</li></ol></div>`;
+      <li>Filtra por tipo de radio o por una emisora concreta.</li></ul></div>`;
   }
 
   function pintarPanel() {
