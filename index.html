@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Frecuencias de radio por provincia</title>
 <meta name="theme-color" content="#F6F7F3">
-<meta name="description" content="Qué dial tiene cada radio en tu zona: cadenas nacionales, autonómicas y emisoras municipales de todas las provincias de España.">
+<meta name="description" content="Qué dial tiene cada radio en tu zona: cadenas nacionales, autonómicas de todas las provincias de España.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5/500.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5/700.css">
@@ -218,7 +218,6 @@
   // ---------- Filtros ----------
   const pasaTipo = c => state.tipo === "todas" || c.tipo === state.tipo;
   const cadenasVisibles = () => CADENAS.filter(c => (state.emisora ? c.id === state.emisora : pasaTipo(c)));
-  const verMunicipales = () => !state.emisora && (state.tipo === "todas" || state.tipo === "otros");
 
   function llenarSelect() {
     const sel = $("emisoraSel"), prev = state.emisora;
@@ -277,7 +276,6 @@
   function contarProvincia(pid) {
     let n = 0;
     for (const c of cadenasVisibles()) if (c.emisores.some(e => e.p === pid)) n++;
-    if (verMunicipales() && MUNICIPALES[pid]) n += state.tipo === "otros" ? MUNICIPALES[pid].length : 0;
     return n;
   }
 
@@ -381,11 +379,8 @@
       const e = egm(c, pid);
       grupos[c.tipo].push({ c, egm: e, html: filaHTML(c, `<div class="towns">${towns}</div>`, ppal, key, e) });
     }
-    const muns = verMunicipales() ? (MUNICIPALES[pid] || []) : [];
-    muns.forEach((m, i) => marcas.push({ f: m[1], label: m[0], color: TIPO_COLOR.otros, key: "m" + i, small: true }));
-
     let html = `<h2>${esc(prov.nombre)}</h2>
-      <p class="sub">${nf} ${nf === 1 ? "frecuencia" : "frecuencias"} de cadenas${muns.length ? ` y ${muns.length} ${muns.length === 1 ? "emisora municipal" : "emisoras municipales"}` : ""}.</p>`;
+      <p class="sub">${nf} ${nf === 1 ? "frecuencia" : "frecuencias"} de cadenas.</p>`;
     if (!marcas.length) html += `<p class="empty">No hay emisoras de este tipo registradas en esta provincia. Prueba con otro filtro.</p>`;
     else html += dialSVG(marcas);
     html += `<p class="rank-note">Ordenadas por audiencia del EGM: porcentaje de la población que la escucha cada día${pid && CAT_PROV.has(pid) ? " en Cataluña" : ""}.</p>`;
@@ -393,12 +388,6 @@
       if (!grupos[t].length) continue;
       grupos[t].sort(porEGM);
       html += `<section class="group"><h3><i style="background:${TIPO_COLOR[t]}"></i>${TIPO_NOMBRE[t]}</h3>${componer(grupos[t])}</section>`;
-    }
-    if (muns.length) {
-      html += `<section class="group"><h3><i style="background:${TIPO_COLOR.otros}"></i>Municipales</h3>
-        <details class="munbox"${muns.length <= 24 ? " open" : ""}><summary>Ver las ${muns.length} emisoras municipales</summary><ul class="mun">${muns.map((m, i) => `<li class="st" data-k="m${i}" data-f="${m[1]}" tabindex="0"><span>${esc(m[0])}</span><b>${fmt(m[1])}</b></li>`).join("")}</ul></details></section>`;
-    } else if (verMunicipales()) {
-      html += `<section class="group"><h3><i style="background:${TIPO_COLOR.otros}"></i>Municipales</h3><p class="empty">El registro del Ministerio no incluye emisoras municipales en esta provincia.</p></section>`;
     }
     return html;
   }
@@ -415,8 +404,6 @@
       const ev = egm(c, pid);
       grupos[c.tipo].push({ c, egm: ev, html: filaHTML(c, cuerpo, m.e.f.length ? m.e.f[0] : "", c.id, ev) });
     }
-    const muns = verMunicipales() && pid ? (MUNICIPALES[pid] || []) : [];
-    muns.forEach((m, i) => marcas.push({ f: m[1], label: m[0], color: TIPO_COLOR.otros, key: "m" + i, small: true }));
     const prov = provincias.find(p => p.id === pid);
     let html = `<h2>${esc(etiqueta)}</h2><p class="sub">Lo que se recibe a menos de ${ALCANCE_KM} km${prov ? `, en ${esc(prov.nombre)}` : ""}.</p>`;
     if (!marcas.length) html += `<p class="empty">No tengo emisoras registradas cerca de este punto con el filtro actual.</p>`;
@@ -427,8 +414,6 @@
       grupos[t].sort(porEGM);
       html += `<section class="group"><h3><i style="background:${TIPO_COLOR[t]}"></i>${TIPO_NOMBRE[t]}</h3>${componer(grupos[t])}</section>`;
     }
-    if (muns.length) html += `<section class="group"><h3><i style="background:${TIPO_COLOR.otros}"></i>Municipales de la provincia</h3>
-      <details class="munbox"${muns.length <= 24 ? " open" : ""}><summary>Ver las ${muns.length} emisoras municipales</summary><ul class="mun">${muns.map((m, i) => `<li class="st" data-k="m${i}" data-f="${m[1]}" tabindex="0"><span>${esc(m[0])}</span><b>${fmt(m[1])}</b></li>`).join("")}</ul></details></section>`;
     return html;
   }
 
@@ -439,7 +424,7 @@
       return `<h2>${esc(c.nombre)}</h2><p class="sub">Emite en ${provs.size} provincias. Las marcadas en azul tienen al menos una frecuencia; toca una para ver el dial.</p>`;
     }
     return `<div class="intro"><h2>Elige una zona</h2>
-      <p class="sub">Hay ${CADENAS.length} cadenas y ${Object.values(MUNICIPALES).reduce((a, b) => a + b.length, 0)} emisoras municipales registradas.</p>
+      <p class="sub">Hay ${CADENAS.length} cadenas.</p>
       <ol><li>Toca una provincia en el mapa para ver todas sus frecuencias.</li>
       <li>O escribe un pueblo en el buscador: verás lo que se recibe a su alrededor.</li>
       <li>Filtra por tipo de radio o por una emisora concreta.</li></ol></div>`;
